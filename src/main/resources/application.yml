@@ -5,11 +5,15 @@ server:
 spring:
   application:
     name: linkchat
+  config:
+    # 导入本地私密配置 application-local.yml（已被 .gitignore 忽略，不提交 Git），
+    # 里面放本机 MySQL 账号密码；文件不存在也不影响启动
+    import: optional:classpath:application-local.yml
   datasource:
     # 第一次启动会自动创建 linkchat 数据库（createDatabaseIfNotExist=true）
     url: jdbc:mysql://localhost:3306/linkchat?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
     driver-class-name: com.mysql.cj.jdbc.Driver
-    # 改成你本机 MySQL 的账号密码；也可以不改，改用环境变量 MYSQL_USERNAME / MYSQL_PASSWORD 传进来
+    # 密码优先级：application-local.yml > 环境变量 MYSQL_PASSWORD > 下面的占位符
     username: ${MYSQL_USERNAME:root}
     password: ${MYSQL_PASSWORD:你的MySQL密码}
     hikari:

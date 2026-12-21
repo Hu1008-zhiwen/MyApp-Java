@@ -5,3 +5,7 @@ data/
 .vscode/
 *.log
 .DS_Store
+
+# 本地私密配置（含数据库密码等），禁止提交到 Git
+src/main/resources/application-local.yml
+application-local.yml

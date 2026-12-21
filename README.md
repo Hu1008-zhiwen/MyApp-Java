@@ -31,10 +31,17 @@
 ### 第 0 步：准备 MySQL（只需做一次）
 
 1. 确认 MySQL 服务正在运行：按 `Win + R` 输入 `services.msc`，找到 **MySQL80**（或你安装的 MySQL 服务），状态应为“正在运行”。
-2. 配置账号密码，二选一：
-   - **方式 A（推荐）**：打开 `src/main/resources/application.yml`，找到
-     `password: ${MYSQL_PASSWORD:你的MySQL密码}`，把冒号后面的 `你的MySQL密码` 改成你安装 MySQL 时设置的 root 密码；
-   - **方式 B**：不改文件，在 IDEA 的运行配置 → **Environment variables** 里添加 `MYSQL_PASSWORD=你的密码`（账号不是 root 时再加 `MYSQL_USERNAME=你的账号`）。
+2. 配置账号密码（密码不提交 Git）：打开 `src/main/resources/` 目录，把 `application-local.yml.example` 复制为 `application-local.yml`，填入你的 MySQL 账号密码：
+
+   ```yaml
+   spring:
+     datasource:
+       username: root
+       password: "你的MySQL密码"
+   ```
+
+   - `application-local.yml` 已被 `.gitignore` 忽略，**不会进入 Git 仓库**；`.example` 模板不含真实密码，可以放心提交。
+   - 也可以不建这个文件：在 IDEA 的运行配置 → **Environment variables** 里添加 `MYSQL_PASSWORD=你的密码`（账号不是 root 时再加 `MYSQL_USERNAME=你的账号`）。
 3. 数据库和表不用手动创建：首次启动时 JDBC URL 的 `createDatabaseIfNotExist=true` 会自动创建 `linkchat` 库，并自动执行 `schema.sql` 建好 5 张表。
    - 如果你的 MySQL 账号没有建库权限：先用 root 执行一次 `scripts/init-mysql.sql`（`mysql -u root -p < scripts/init-mysql.sql`）。
 
@@ -209,3 +216,4 @@ pwsh scripts/smoke-test.ps1
 | `test: 添加端到端冒烟测试脚本` | `scripts/smoke-test.ps1` |
 | `docs: 补充 README 与界面截图` | `README.md`、`docs/screenshots/*` |
 | `refactor(db): 数据层从 H2 迁移到 MySQL 8` | 替换驱动、MySQL 版 `schema.sql`、`init-mysql.sql`、README |
+| `chore(config): 本地私密配置分离，数据库密码不提交 Git` | `application-local.yml`（忽略）、`.example` 模板、`spring.config.import` |

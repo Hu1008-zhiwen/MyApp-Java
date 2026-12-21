@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LinkChat 链聊 · 实时聊天社交</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💬</text></svg>">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ==================== 登录 / 注册 ==================== -->
+<div id="auth-view" class="auth-view">
+    <div class="auth-bg-shape s1"></div>
+    <div class="auth-bg-shape s2"></div>
+
+    <div class="auth-card">
+        <div class="auth-brand">
+            <div class="brand-logo">💬</div>
+            <h1>LinkChat <span>链聊</span></h1>
+            <p class="brand-slogan">链动彼此，畅聊无界</p>
+            <ul class="brand-features">
+                <li>
+                    <span class="feat-icon">⚡</span>
+                    <div><b>实时消息</b><small>WebSocket 双向通信，消息毫秒级送达</small></div>
+                </li>
+                <li>
+                    <span class="feat-icon">👥</span>
+                    <div><b>好友与群聊</b><small>添加好友、创建群聊，和朋友们畅所欲言</small></div>
+                </li>
+                <li>
+                    <span class="feat-icon">🟢</span>
+                    <div><b>在线状态</b><small>好友是否在线一目了然，随时开聊</small></div>
+                </li>
+            </ul>
+        </div>
+
+        <div class="auth-panel">
+            <div class="auth-tabs">
+                <button type="button" class="auth-tab active" data-tab="login">登录</button>
+                <button type="button" class="auth-tab" data-tab="register">注册</button>
+            </div>
+
+            <form id="login-form" class="auth-form" autocomplete="off">
+                <div class="field">
+                    <label for="login-username">用户名</label>
+                    <input id="login-username" type="text" placeholder="请输入用户名" maxlength="20" required>
+                </div>
+                <div class="field">
+                    <label for="login-password">密码</label>
+                    <input id="login-password" type="password" placeholder="请输入密码" maxlength="32" required>
+                </div>
+                <div class="form-error" id="login-error"></div>
+                <button type="submit" class="btn btn-primary btn-block">登 录</button>
+                <p class="auth-tip">还没有账号？<a href="#" id="go-register">立即注册</a></p>
+            </form>
+
+            <form id="register-form" class="auth-form hidden" autocomplete="off">
+                <div class="field">
+                    <label for="reg-username">用户名</label>
+                    <input id="reg-username" type="text" placeholder="3-20 位字母、数字或下划线" maxlength="20" required>
+                </div>
+                <div class="field">
+                    <label for="reg-nickname">昵称</label>
+                    <input id="reg-nickname" type="text" placeholder="别人看到的名字（1-16 字）" maxlength="16" required>
+                </div>
+                <div class="field">
+                    <label for="reg-password">密码</label>
+                    <input id="reg-password" type="password" placeholder="6-32 位密码" maxlength="32" required>
+                </div>
+                <div class="field">
+                    <label for="reg-password2">确认密码</label>
+                    <input id="reg-password2" type="password" placeholder="再输入一次密码" maxlength="32" required>
+                </div>
+                <div class="form-error" id="register-error"></div>
+                <button type="submit" class="btn btn-primary btn-block">注册并登录</button>
+                <p class="auth-tip">已有账号？<a href="#" id="go-login">去登录</a></p>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== 主界面 ==================== -->
+<div id="app-view" class="app-view hidden">
+    <!-- 左侧边栏 -->
+    <aside class="sidebar">
+        <div class="me-card">
+            <div class="avatar" id="me-avatar">我</div>
+            <div class="me-info">
+                <div class="me-name" id="me-nickname"></div>
+                <div class="me-status"><span class="status-dot off" id="ws-dot"></span><span id="ws-status-text">连接中…</span></div>
+            </div>
+            <button class="icon-btn" id="logout-btn" title="退出登录">⏻</button>
+        </div>
+
+        <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input id="global-search-input" type="text" placeholder="搜索用户，回车查找" maxlength="20" autocomplete="off">
+        </div>
+
+        <nav class="side-nav">
+            <button class="nav-btn active" data-panel="messages"><span class="nav-ico">💬</span>消息<span class="nav-badge hidden" id="nav-badge-messages"></span></button>
+            <button class="nav-btn" data-panel="contacts"><span class="nav-ico">👥</span>联系人<span class="nav-badge hidden" id="nav-badge-contacts"></span></button>
+            <button class="nav-btn" data-panel="groups"><span class="nav-ico">🏘️</span>群聊</button>
+            <button class="nav-btn" data-panel="online"><span class="nav-ico">🟢</span>在线</button>
+        </nav>
+
+        <div class="side-body">
+            <!-- 消息：会话列表 -->
+            <section class="side-panel" id="panel-messages">
+                <div class="panel-head">最近会话</div>
+                <div class="list" id="conv-list"></div>
+            </section>
+
+            <!-- 联系人 -->
+            <section class="side-panel hidden" id="panel-contacts">
+                <div class="seg-tabs">
+                    <button class="seg-btn active" data-tab="friends">好友 <span id="friend-count">0</span></button>
+                    <button class="seg-btn" data-tab="requests">新的朋友 <span class="seg-badge hidden" id="req-count">0</span></button>
+                </div>
+                <div id="contacts-friends" class="list"></div>
+                <div id="contacts-requests" class="list hidden"></div>
+            </section>
+
+            <!-- 群聊 -->
+            <section class="side-panel hidden" id="panel-groups">
+                <button class="btn btn-primary btn-block btn-sm" id="btn-new-group">＋ 新建群聊</button>
+                <div class="list" id="group-list"></div>
+            </section>
+
+            <!-- 在线 -->
+            <section class="side-panel hidden" id="panel-online">
+                <div class="panel-head">在线用户 <span id="online-count">0</span></div>
+                <div class="list" id="online-list"></div>
+            </section>
+
+            <!-- 搜索结果 -->
+            <section class="side-panel hidden" id="panel-search">
+                <div class="panel-head">
+                    <span>搜索结果</span>
+                    <button class="link-btn" id="btn-close-search">返回</button>
+                </div>
+                <div class="list" id="search-list"></div>
+            </section>
+        </div>
+    </aside>
+
+    <!-- 右侧聊天区 -->
+    <main class="chat-area">
+        <div class="chat-empty" id="chat-empty">
+            <div class="empty-emoji">💬</div>
+            <h2>开始聊天吧</h2>
+            <p>从左侧选择一位好友或群聊，或者搜索用户添加新朋友</p>
+        </div>
+
+        <div class="chat-main hidden" id="chat-main">
+            <header class="chat-header">
+                <button class="icon-btn back-btn" id="back-btn" title="返回">←</button>
+                <div class="avatar" id="chat-avatar"></div>
+                <div class="chat-title-wrap">
+                    <div class="chat-title" id="chat-title"></div>
+                    <div class="chat-subtitle" id="chat-subtitle"></div>
+                </div>
+                <div class="chat-actions" id="chat-actions"></div>
+            </header>
+
+            <div class="msg-list" id="msg-list"></div>
+
+            <div class="msg-input-area">
+                <textarea id="msg-input" rows="1" placeholder="输入消息…（Enter 发送，Shift + Enter 换行）" maxlength="2000"></textarea>
+                <button class="btn btn-primary send-btn" id="btn-send">发送 ➤</button>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- 弹窗：新建群聊 -->
+<div class="modal-backdrop hidden" id="modal-create-group">
+    <div class="modal">
+        <div class="modal-head">
+            <h3>新建群聊</h3>
+            <button class="icon-btn modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <label class="field-label" for="new-group-name">群名称</label>
+            <input id="new-group-name" class="text-input" type="text" placeholder="给群聊起个名字（1-20 字）" maxlength="20">
+            <div class="field-label" style="margin-top:14px">选择好友加入</div>
+            <div class="pick-list" id="group-friend-picker"></div>
+        </div>
+        <div class="modal-foot">
+            <button class="btn btn-ghost modal-close">取消</button>
+            <button class="btn btn-primary" id="btn-create-group-confirm">创建群聊</button>
+        </div>
+    </div>
+</div>
+
+<!-- 弹窗：群聊信息 -->
+<div class="modal-backdrop hidden" id="modal-group-info">
+    <div class="modal">
+        <div class="modal-head">
+            <h3 id="group-info-title">群聊信息</h3>
+            <button class="icon-btn modal-close">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="field-label">群成员 <span id="group-info-count"></span></div>
+            <div class="member-list" id="group-member-list"></div>
+            <div class="field-label" style="margin-top:14px">邀请好友加入</div>
+            <div class="pick-list" id="group-invite-picker"></div>
+        </div>
+        <div class="modal-foot">
+            <button class="btn btn-danger-ghost" id="btn-leave-group">退出群聊</button>
+            <div style="flex:1"></div>
+            <button class="btn btn-ghost modal-close">关闭</button>
+            <button class="btn btn-primary" id="btn-invite-confirm">邀请</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="/js/app.js"></script>
+</body>
+</html>

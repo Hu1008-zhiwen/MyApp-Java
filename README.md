@@ -1,3 +1,7 @@
+# MyApp-Java
+
+写的一些程序
+
 # LinkChat 链聊
 
 > 基于 **Spring Boot 3 + WebSocket + MySQL 8** 的实时聊天社交软件。后端 REST + WebSocket，前端原生 HTML/CSS/JS，**无需前端构建工具**，在 IntelliJ IDEA 中打开即可运行，支持本机和局域网多人联机聊天。
@@ -217,3 +221,4 @@ pwsh scripts/smoke-test.ps1
 | `docs: 补充 README 与界面截图` | `README.md`、`docs/screenshots/*` |
 | `refactor(db): 数据层从 H2 迁移到 MySQL 8` | 替换驱动、MySQL 版 `schema.sql`、`init-mysql.sql`、README |
 | `chore(config): 本地私密配置分离，数据库密码不提交 Git` | `application-local.yml`（忽略）、`.example` 模板、`spring.config.import` |
+|||

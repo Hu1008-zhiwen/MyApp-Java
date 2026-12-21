@@ -1,6 +1,6 @@
 # LinkChat 链聊
 
-> 基于 **Spring Boot 3 + WebSocket + H2** 的实时聊天社交软件。后端 REST + WebSocket，前端原生 HTML/CSS/JS，**无需安装数据库、无需前端构建工具**，在 IntelliJ IDEA 中打开即可运行，支持本机和局域网多人联机聊天。
+> 基于 **Spring Boot 3 + WebSocket + MySQL 8** 的实时聊天社交软件。后端 REST + WebSocket，前端原生 HTML/CSS/JS，**无需前端构建工具**，在 IntelliJ IDEA 中打开即可运行，支持本机和局域网多人联机聊天。
 
 ![登录页](docs/screenshots/01-login.png)
 
@@ -22,14 +22,26 @@
 ## 技术栈
 
 - **后端**：Java 17+、Spring Boot 3.5.16、Spring Web、Spring WebSocket、Spring JDBC
-- **数据库**：H2 嵌入式文件数据库（`./data/linkchat.mv.db`，自动建表，免安装）
+- **数据库**：MySQL 8.x（`linkchat` 库，`schema.sql` 自动建表；驱动 `mysql-connector-j`）
 - **前端**：原生 HTML + CSS + JavaScript（单页应用，无任何第三方依赖）
 - **测试**：PowerShell 端到端冒烟测试脚本（REST + WebSocket 共 22 项断言）
 
 ## 用 IntelliJ IDEA 运行（傻瓜式步骤）
 
+### 第 0 步：准备 MySQL（只需做一次）
+
+1. 确认 MySQL 服务正在运行：按 `Win + R` 输入 `services.msc`，找到 **MySQL80**（或你安装的 MySQL 服务），状态应为“正在运行”。
+2. 配置账号密码，二选一：
+   - **方式 A（推荐）**：打开 `src/main/resources/application.yml`，找到
+     `password: ${MYSQL_PASSWORD:你的MySQL密码}`，把冒号后面的 `你的MySQL密码` 改成你安装 MySQL 时设置的 root 密码；
+   - **方式 B**：不改文件，在 IDEA 的运行配置 → **Environment variables** 里添加 `MYSQL_PASSWORD=你的密码`（账号不是 root 时再加 `MYSQL_USERNAME=你的账号`）。
+3. 数据库和表不用手动创建：首次启动时 JDBC URL 的 `createDatabaseIfNotExist=true` 会自动创建 `linkchat` 库，并自动执行 `schema.sql` 建好 5 张表。
+   - 如果你的 MySQL 账号没有建库权限：先用 root 执行一次 `scripts/init-mysql.sql`（`mysql -u root -p < scripts/init-mysql.sql`）。
+
+### 第 1 步起：在 IDEA 中启动
+
 1. 打开 IntelliJ IDEA → **File → Open** → 选择本项目的 `linkchat` 文件夹（里面包含 `pom.xml`）→ 点击 **Trust Project**。
-2. 如果右下角提示加载 Maven，点击 **Load Maven Project**（若没有自动识别：右键 `pom.xml` → **Add as Maven Project**）。首次等待依赖下载完成（已在本机执行过一次打包，依赖已有缓存，会很快）。
+2. 如果右下角提示加载 Maven，点击 **Load Maven Project**（若没有自动识别：右键 `pom.xml` → **Add as Maven Project**）。首次等待依赖下载完成。
 3. 确认 JDK：**File → Project Structure → Project → SDK** 选择 JDK 17 或更高（本机为 JDK 25，可直接使用），Language level 选 17。
 4. 打开 `src/main/java/com/linkchat/LinkChatApplication.java`，点击 `main` 方法左侧的绿色 ▶，选择 **Run 'LinkChatApplication'**。
 5. 控制台出现如下输出即启动成功：
@@ -116,15 +128,17 @@ java -jar target/linkchat-1.0.0.jar
 | `error` | 错误提示（携带 `tempId` 时前端把对应气泡标记为“发送失败”） |
 | `pong` | 心跳响应 |
 
-## 数据库设计（H2，`src/main/resources/schema.sql` 自动建表）
+## 数据库设计（MySQL 8.0，`src/main/resources/schema.sql` 自动建表）
 
 | 表 | 关键字段 | 说明 |
 | --- | --- | --- |
-| `users` | id, username(唯一), nickname, password_hash, salt | 用户表，密码为 PBKDF2-HMAC-SHA256 哈希 |
+| `users` | id(AUTO_INCREMENT), username(唯一), nickname, password_hash, salt | 用户表，密码为 PBKDF2-HMAC-SHA256 哈希 |
 | `friendships` | id, requester_id, addressee_id, status | 好友关系，两人之间最多一行；`PENDING` 申请中、`ACCEPTED` 好友 |
 | `chat_groups` | id, name, owner_id | 群聊表 |
 | `group_members` | (group_id, user_id) 联合主键, joined_at | 群成员表 |
 | `messages` | id, msg_type, sender_id, target_id, content, created_at | 消息表：`PRIVATE` 时 target_id 为接收者，`GROUP` 时 target_id 为群 ID |
+
+全部使用 `InnoDB` + `utf8mb4`，支持事务与外键级联前的字符集要求；常用查询列已建索引（`idx_friend_addressee`、`idx_group_members_user`、`idx_messages_private`、`idx_messages_group`）。
 
 ## 项目结构
 
@@ -133,7 +147,9 @@ linkchat/
 ├── pom.xml
 ├── README.md
 ├── docs/screenshots/                    # 界面截图
-├── scripts/smoke-test.ps1               # 端到端冒烟测试脚本
+├── scripts/
+│   ├── smoke-test.ps1                   # 端到端冒烟测试脚本
+│   └── init-mysql.sql                   # 手动建库建表脚本（可选）
 └── src/main/
     ├── java/com/linkchat/
     │   ├── LinkChatApplication.java     # 启动类（IntelliJ 中运行它）
@@ -144,8 +160,8 @@ linkchat/
     │   ├── service/                     # 认证、用户、好友、群聊、消息、在线状态
     │   └── ws/                          # 握手鉴权拦截器、WebSocket 消息处理器
     └── resources/
-        ├── application.yml              # 端口、H2 数据源、SQL 初始化配置
-        ├── schema.sql                   # 建表脚本（幂等，每次启动自动执行）
+        ├── application.yml              # 端口、MySQL 数据源、SQL 初始化配置
+        ├── schema.sql                   # MySQL 建表脚本（幂等，每次启动自动执行）
         └── static/                      # 前端单页应用
             ├── index.html
             ├── css/style.css
@@ -173,11 +189,14 @@ pwsh scripts/smoke-test.ps1
 
 ## 常见问题
 
+- **启动报 `Access denied for user 'root'@'localhost'`**：`application.yml` 里的 MySQL 密码不对（或环境变量 `MYSQL_PASSWORD` 没设置）。改好密码重启即可；忘记 root 密码可用 MySQL Installer 的 Reconfigure 功能重设。
+- **启动报 `Communications link failure` / `Connection refused`**：MySQL 服务没启动。按 `Win + R` 输入 `services.msc`，启动 **MySQL80** 服务（或管理员命令行执行 `net start MySQL80`）。
+- **启动报 `Unknown database 'linkchat'`**：账号没有建库权限。用 root 执行一次 `scripts/init-mysql.sql` 手动建库建表。
 - **8080 端口被占用**：修改 `src/main/resources/application.yml` 中的 `server.port`，或在 IDEA 运行配置的 Environment variables 中添加 `SERVER_PORT=8081`。
 - **同学/手机连不上局域网地址**：确认在同一 Wi-Fi；首次启动 Windows 防火墙弹窗要勾选“专用网络”并允许访问；使用控制台打印的那个 `192.168.x.x` / `10.x.x.x` 地址。
-- **想清空所有数据重新开始**：停止程序 → 删除项目根目录下的 `data` 文件夹 → 重新启动（会自动重新建表）。
+- **想清空所有数据重新开始**：停止程序 → 在 MySQL 中执行 `DROP DATABASE linkchat;` → 重新启动（应用会自动重建库和表）。也可以只删数据：`USE linkchat; TRUNCATE TABLE messages; TRUNCATE TABLE group_members; TRUNCATE TABLE chat_groups; TRUNCATE TABLE friendships; TRUNCATE TABLE users;`。
 - **重启服务后需要重新登录**：登录令牌保存在内存中，服务端重启后旧 token 失效属正常现象，重新登录即可。
-- **刷新后会话列表是空的**：会话列表仅在当前页面会话内维护，刷新后从「联系人」或「群聊」点进去即可，历史消息保存在数据库中不会丢失。
+- **刷新后会话列表是空的**：会话列表仅在当前页面会话内维护，刷新后从「联系人」或「群聊」点进去即可，历史消息保存在 MySQL 中不会丢失。
 
 ## Git 提交规范（本次已按此拆分提交）
 
@@ -189,3 +208,4 @@ pwsh scripts/smoke-test.ps1
 | `feat(frontend): 聊天社交前端页面` | `static/index.html`、`css/style.css`、`js/app.js` |
 | `test: 添加端到端冒烟测试脚本` | `scripts/smoke-test.ps1` |
 | `docs: 补充 README 与界面截图` | `README.md`、`docs/screenshots/*` |
+| `refactor(db): 数据层从 H2 迁移到 MySQL 8` | 替换驱动、MySQL 版 `schema.sql`、`init-mysql.sql`、README |

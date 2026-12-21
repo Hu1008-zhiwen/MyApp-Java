@@ -40,14 +40,15 @@ public class UserService {
         if (keyword == null || keyword.trim().isEmpty()) {
             return List.of();
         }
+        // 用 '!' 作为 LIKE 转义符，避免反斜杠转义在不同数据库中含义不一致
         String escaped = keyword.trim()
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
         String like = "%" + escaped + "%";
         return jdbc.query(
                 "SELECT id, username, nickname FROM users " +
-                        "WHERE id <> ? AND (username LIKE ? ESCAPE '\\' OR nickname LIKE ? ESCAPE '\\') " +
+                        "WHERE id <> ? AND (username LIKE ? ESCAPE '!' OR nickname LIKE ? ESCAPE '!') " +
                         "ORDER BY id LIMIT 20",
                 (rs, i) -> {
                     Long id = rs.getLong("id");
